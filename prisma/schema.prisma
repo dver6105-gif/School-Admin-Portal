@@ -1,0 +1,56 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Student {
+  id           String        @id @default(uuid())
+  rollNumber   String        @unique
+  firstName    String
+  lastName     String
+  className    String        // e.g., "Grade 10-A"
+  parentEmail  String
+  parentPhone  String
+  attendances  Attendance[]
+  feeRecords   FeeRecord[]
+  createdAt    DateTime      @default(now())
+}
+
+model Attendance {
+  id         String           @id @default(uuid())
+  studentId  String
+  student    Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  date       DateTime         @db.Date
+  status     AttendanceStatus
+  remarks    String?
+  createdAt  DateTime         @default(now())
+
+  @@unique([studentId, date]) // Prevents double attendance records for one student on the same day
+}
+
+model FeeRecord {
+  id          String    @id @default(uuid())
+  studentId   String
+  student     Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  amountDue   Decimal   @db.Decimal(10, 2)
+  amountPaid  Decimal   @db.Decimal(10, 2)
+  dueDate     DateTime
+  status      FeeStatus @default(UNPAID)
+  updatedAt   DateTime  @updatedAt
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+}
+
+enum FeeStatus {
+  PAID
+  PARTIAL
+  UNPAID
+}
